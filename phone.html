@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f6f5">
+<title>Ferry · Files from your PC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f5;color:#152e33;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{margin:0 auto;max-width:570px;padding:24px 18px 36px;padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+header,.brand,a,.local,.info{display:flex;align-items:center}
+header{justify-content:space-between;margin:0 3px 26px}
+svg{display:block;width:23px;height:23px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.brand{font-weight:720;font-size:24px;letter-spacing:-.8px;gap:10px}
+.brand svg{width:38px;height:38px;stroke:none}
+.local{gap:7px;font-weight:550;color:#397167;font-size:13px}
+.local:before{content:"";width:7px;height:7px;border-radius:100%;background:#0f9c7a}
+.hero{background:#103e40;color:white;padding:25px 22px 23px;border-radius:24px;position:relative;isolation:isolate;overflow:hidden}
+h1{font-size:26px;letter-spacing:-.7px;line-height:1.2;margin:0 0 7px;font-weight:660}
+.summary{color:#b9e5dc;font-size:15px}
+.waves{position:absolute;width:126px;height:115px;right:-26px;top:-27px;color:#226060;z-index:-1;stroke-width:1.2}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.all{background:#a0f1ce;color:#0e3839;font-weight:650;gap:10px;justify-content:center;border-radius:14px;min-height:51px;margin-top:25px}
+.all:active{background:#71dfb0}
+h2{font-size:16px;letter-spacing:-.3px;font-weight:650;margin:26px 4px 12px}
+.list{background:white;border-radius:19px;padding:0 15px;border:1px solid #e0e9e6}
+.row{min-height:81px;gap:13px;padding:15px 0}
+.row+.row{border-top:1px solid #e5eeea}
+.row:active{opacity:.55}
+.tile{background:#e0f6ed;color:#0f725b;display:grid;place-items:center;border-radius:11px;min-width:44px;height:47px;font-size:11px;font-weight:720}
+.file{font-weight:580;flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+small{display:block;font-size:13px;color:#607774;margin-top:3px;font-weight:400}
+.row svg{color:#0c775e;margin-right:2px}
+.info{gap:11px;color:#536c6c;font-size:14px;line-height:1.52;align-items:flex-start;padding:21px 5px 0}
+.info svg{width:19px;height:19px;margin-top:1px}
+@media(max-width:350px){main{padding:18px 12px}.hero{padding:20px 16px}h1{font-size:23px}.row{gap:9px}}
+[hidden]{display:none!important}
+button,input{font:inherit;-webkit-appearance:none;appearance:none}
+button{cursor:pointer;font-size:14px;font-weight:650;border:0;border-radius:11px;padding:11px 17px;background:#e0f6ed;color:#116750;min-height:43px}
+button:disabled{opacity:.5}
+button:active{opacity:.7}
+.cancel{color:#993536;background:#ffebeb}
+.box{background:white;border:1px solid #dce9e6;border-radius:18px;padding:17px;margin:10px 0 0}
+.jobhead,.actions,#history div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.jobhead bdi,#history bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jobhead bdi{font-weight:630}
+.pct{color:#116750;font-weight:700}
+progress{appearance:none;-webkit-appearance:none;display:block;border:none;border-radius:12px;width:100%;height:8px;background:#dfebe7;overflow:hidden;margin:13px 0 9px;accent-color:#128164}
+progress::-webkit-progress-bar{background:#dfebe7}
+progress::-webkit-progress-value{background:#14916f;border-radius:12px;transition:width .32s ease}
+.actions{margin-top:13px;justify-content:flex-end;gap:8px}
+.actions button{flex:1}
+.timing{margin-top:5px;font-size:14px;font-weight:580;color:#126650}
+#search{width:100%;margin-bottom:9px;border:1px solid #cfdfd9;border-radius:12px;background:#fff;padding:11px 14px;color:#153338;outline-color:#147259}
+#recent{font-size:14px;color:#496864;margin:16px 4px 0}
+summary{cursor:pointer;font-weight:560;padding:6px 0}
+#history div{padding:9px 0}
+#history strong{font-weight:550;color:#1e6755}
+#empty{color:#607774;margin:24px 4px}
+#notice,#offline{font-size:14px;line-height:1.45;background:#fff2da;color:#5b431c;padding:14px;border-radius:14px;margin-top:12px}
+#retry{margin-top:9px;display:block}
+</style>
+<script src="./phone.js" defer></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol></svg>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#103e40"/><path fill="#a0f1ce" d="M24 6 9 27h15Z"/><path fill="#f8fffb" d="M27 12v15h11Z"/><path fill="#a0f1ce" d="M6 30h36l-7 9H15Z"/></svg>Ferry</div>
+<div class="local" id="status">Local transfer</div>
+</header>
+<section class="hero">
+<svg class="waves" viewBox="0 0 100 100" aria-hidden="true"><circle cx="92" cy="12" r="79"/><circle cx="92" cy="12" r="65"/><circle cx="92" cy="12" r="51"/><circle cx="92" cy="12" r="37"/></svg>
+<h1>Files from your PC</h1>
+<div class="summary" id="summary">{{summary}}</div>
+<a class="all" id="zip" href="./bundle" download="Ferry.zip" {{hidden}}><svg aria-hidden="true"><use href="#save"/></svg>Download all as ZIP</a>
+</section>
+<div id="offline" hidden role="status">Can’t reach the PC. Check your Wi-Fi or scan the new code if sharing restarted.<button id="retry">Reconnect</button></div>
+<div id="notice" role="alert" hidden></div>
+<section id="transfers" hidden>
+<h2 id="scope">Your transfers</h2>
+<div id="active"></div>
+</section>
+<template id="progress">
+<article class="box">
+<div class="jobhead"><bdi></bdi><span class="pct"></span></div>
+<progress aria-label="Transfer progress" value="0" max="100"></progress>
+<small></small><div class="timing"></div>
+<div class="actions"><button class="hold">Pause</button><button class="cancel">Cancel</button></div>
+</article>
+</template>
+<details id="recent" hidden><summary>Recent transfers (<span id="count"></span>)</summary><div id="history"></div></details>
+<h2>Tap a file to download</h2>
+<input type="search" id="search" placeholder="Search files" aria-label="Search files" hidden>
+<div id="empty" hidden></div>
+<div class="list" id="files" data-revision="{{revision}}">{{files}}</div>
+<div class="info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></svg><span>Keep Ferry open on your PC until the download finishes. Look in <strong>Downloads</strong> on your device.<span id='iphone' hidden><br><br>To save locally, choose <strong>On My iPhone</strong> in Settings → Apps → Safari → Downloads before you download.</span></span></div>
+</main>
+</body>
+</html>
+

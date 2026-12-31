@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.dll binary
+# Preserve the exact input bytes of embedded resources on Windows.
+Ferry.manifest -text
+main.xaml -text
+phone.html -text
+phone.js -text
+vendor/QRCoder-LICENSE.txt -text

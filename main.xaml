@@ -1,0 +1,214 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Width="900" Height="616" Background="#F3F6F5" TextElement.FontFamily="Segoe UI" TextElement.FontSize="15" TextElement.Foreground="#153338" UseLayoutRounding="True">
+ <Grid.Resources>
+   <Style TargetType="Button">
+    <Setter Property="Foreground" Value="#116C58"/><Setter Property="Background" Value="Transparent"/>
+    <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="12,7"/>
+    <Setter Property="Template">
+     <Setter.Value>
+      <ControlTemplate TargetType="Button">
+       <Grid>
+        <Border Background="{TemplateBinding Background}" CornerRadius="11"/>
+        <Border Name="Hover" Background="#13755D" Opacity="0" CornerRadius="11"/>
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+       </Grid>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.12"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.25"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.52"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Setter.Value>
+    </Setter>
+   </Style>
+   <Style TargetType="Path">
+    <Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/>
+   </Style>
+   <Style x:Key="muted" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="#567072"/><Setter Property="FontSize" Value="14"/><Setter Property="TextWrapping" Value="Wrap"/>
+   </Style>
+   <Style x:Key="light" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="#C1DFDA"/><Setter Property="FontSize" Value="15"/><Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="TextAlignment" Value="Center"/><Setter Property="LineHeight" Value="22"/>
+   </Style>
+   <Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Foreground" Value="#103D38"/><Setter Property="Background" Value="#A0F1CE"/>
+    <Setter Property="Height" Value="48"/><Setter Property="FontSize" Value="16"/>
+   </Style>
+ </Grid.Resources>
+ <Grid Margin="30,0,30,28">
+  <Grid.RowDefinitions><RowDefinition Height="90"/><RowDefinition/></Grid.RowDefinitions>
+  <Grid VerticalAlignment="Center">
+   <StackPanel Orientation="Horizontal">
+    <Grid Width="44" Height="44">
+     <Border Background="#103E40" CornerRadius="13"/>
+     <Viewbox>
+      <Canvas Width="48" Height="48">
+       <Path Fill="#A0F1CE" Data="M24 6 L9 27 H24 Z M6 30 H42 L35 39 H15 Z"/>
+       <Path Fill="White" Data="M27 12 V27 H38 Z"/>
+      </Canvas>
+     </Viewbox>
+    </Grid>
+    <TextBlock Text="Ferry" FontSize="28" FontWeight="Bold" Margin="12,0,0,2" VerticalAlignment="Center"/>
+    <Border Width="1" Height="22" Background="#CFDDDA" Margin="19,0"/>
+    <TextBlock Text="PC to phone" FontSize="15" Foreground="#516F6C" VerticalAlignment="Center"/>
+   </StackPanel>
+   <CheckBox Name="SharedControls" Visibility="Collapsed" Content="Allow control from any phone" VerticalAlignment="Center" HorizontalAlignment="Right" VerticalContentAlignment="Center" Padding="6,0,0,0" FontSize="14" Foreground="#355956" Margin="0,0,169,0" ToolTip="Anyone with this session’s link can view, pause, resume or cancel any active download. Leave off for each phone to manage only its own."/>
+   <Button Name="Help" HorizontalAlignment="Right" Padding="11,8" Foreground="#355956">
+    <StackPanel Orientation="Horizontal">
+     <Grid Width="18" Height="18" Margin="0,0,8,0">
+      <Ellipse Stroke="#466A68" StrokeThickness="1.5"/><TextBlock Text="?" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+     </Grid>
+     <TextBlock Text="How it works" VerticalAlignment="Center"/>
+    </StackPanel>
+   </Button>
+  </Grid>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="456"/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Border Background="#FFFFFF" BorderBrush="#DCE7E5" BorderThickness="1" CornerRadius="23" Padding="24,23,24,21">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid>
+      <StackPanel>
+       <TextBlock Name="FileTitle" Text="Your files" FontSize="24" FontWeight="SemiBold"/>
+       <TextBlock Name="FileSub" Style="{StaticResource muted}" Margin="0,5,0,0" Text="Choose what to send from this PC."/>
+      </StackPanel>
+      <Button Name="Add" Padding="14,9" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#E0F6ED" Visibility="Collapsed">
+       <StackPanel Orientation="Horizontal"><Path Data="M0 6 H12 M6 0 V12" Stroke="#126550" StrokeThickness="1.8" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Add files"/></StackPanel>
+      </Button>
+     </Grid>
+     <Grid Grid.Row="1" Margin="0,15,0,15">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <Border Name="Tabs" Visibility="Collapsed" CornerRadius="12" Background="#EFF5F3" Padding="4" Margin="0,0,0,8">
+       <UniformGrid Rows="1">
+        <Button Name="FilesTab" Content="Shared files" Background="White"/>
+        <Button Name="TransfersTab" Content="Transfers"/>
+       </UniformGrid>
+      </Border>
+      <Grid Grid.Row="1" Name="FilePane">
+      <Grid Name="DropArea">
+       <Rectangle Name="DropLine" RadiusX="16" RadiusY="16" StrokeDashArray="4 4" Stroke="#A0C8BA" Fill="#F6FBF9" StrokeThickness="1.5"/>
+       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Canvas Width="145" Height="107" HorizontalAlignment="Center" Margin="0,0,0,16">
+         <Ellipse Fill="#E2F5EC" Width="119" Height="88" Canvas.Left="13" Canvas.Top="13"/>
+         <Path Data="M14 12 V24 M8 18 H20 M127 73 V83 M122 78 H132" Stroke="#60B897" StrokeThickness="2.5"/>
+         <Ellipse Width="5" Height="5" Canvas.Left="128" Canvas.Top="23" Fill="#58AE91"/>
+         <Canvas Canvas.Left="27" Canvas.Top="23" RenderTransformOrigin="0.5,0.5">
+          <Canvas.RenderTransform><RotateTransform Angle="-12"/></Canvas.RenderTransform>
+          <Rectangle Width="58" Height="71" RadiusX="7" RadiusY="7" Fill="#FDFEFD" Stroke="#337D70" StrokeThickness="2"/>
+          <Path Data="M12 17 H45 M12 26 H43 M12 35 H31" Stroke="#80BBA9" StrokeThickness="2.8"/>
+         </Canvas>
+         <Canvas Canvas.Left="60" Canvas.Top="10">
+          <Canvas.RenderTransform><RotateTransform Angle="10"/></Canvas.RenderTransform>
+          <Rectangle Width="59" Height="76" RadiusX="8" RadiusY="8" Fill="#A0F1CE" Stroke="#0E594F" StrokeThickness="2"/>
+          <Ellipse Canvas.Top="14" Canvas.Left="34" Width="12" Height="12" Fill="#FFFFFF"/>
+          <Path Data="M9 51 L23 32 L33 45 L39 39 L51 54 V61 H9Z" Fill="#167C67"/>
+          <Path Data="M9 53 L19 42 L36 61 H9Z" Fill="#103E40"/>
+         </Canvas>
+         <Ellipse Width="33" Height="33" Canvas.Left="82" Canvas.Top="70" Fill="#103E40" Stroke="White" StrokeThickness="2"/>
+         <Path Data="M98.5 80 V93 M92 86.5 H105" Stroke="White" StrokeThickness="2.3"/>
+        </Canvas>
+        <TextBlock Text="Drop files here" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Photos, videos, documents and more" Style="{StaticResource muted}" Margin="0,6,0,21" HorizontalAlignment="Center"/>
+        <Button Name="Choose" HorizontalAlignment="Center" Background="#116D5A" Foreground="White" Padding="23,12" FontSize="15">
+         <StackPanel Orientation="Horizontal">
+          <Path Data="M1 4 Q1 2 3 2 H8 L10 5 H17 Q19 5 19 7 V15 Q19 17 17 17 H3 Q1 17 1 15 Z M2 8 H18" Stroke="White" StrokeThickness="1.6" Margin="0,0,10,0"/>
+          <TextBlock Text="Choose files"/>
+         </StackPanel>
+        </Button>
+       </StackPanel>
+      </Grid>
+      <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+       <StackPanel Name="FileRows"/>
+      </ScrollViewer>
+      </Grid>
+      <Grid Grid.Row="1" Name="TransferPane" Visibility="Collapsed">
+       <StackPanel Name="JobEmpty" VerticalAlignment="Center">
+        <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="17" Text="Waiting for a download"/>
+        <TextBlock Text="Tap a file on your phone to start." HorizontalAlignment="Center" Style="{StaticResource muted}" Margin="0,7,0,0"/>
+       </StackPanel>
+       <ScrollViewer VerticalScrollBarVisibility="Auto" Name="JobScroll">
+        <StackPanel Name="Jobs"/>
+       </ScrollViewer>
+      </Grid>
+     </Grid>
+     <Grid Grid.Row="2" Height="32">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Grid Width="19" Height="21" Margin="0,0,9,0" Name="Shield">
+        <Path Data="M9 1 L17 4 V9 Q17 15 9 19 Q1 15 1 9 V4 Z M5.5 10 L8 12.5 L12.5 7.5" Stroke="#398774" StrokeThickness="1.65"/>
+       </Grid>
+       <TextBlock Name="Privacy" Style="{StaticResource muted}" Text="Only files you select will be shared." VerticalAlignment="Center"/>
+      </StackPanel>
+      <Button Name="Clear" HorizontalAlignment="Right" Padding="10,5" Visibility="Collapsed" Content="Clear all"/>
+     </Grid>
+    </Grid>
+   </Border>
+   <Border Grid.Column="2" Background="#103E40" CornerRadius="23" Padding="24" TextElement.Foreground="White">
+    <Grid>
+     <Grid Name="Setup">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Text="Connection" FontWeight="SemiBold" FontSize="24" Margin="0,0,0,18"/>
+      <Border Background="#092F31" CornerRadius="14" Padding="4" Grid.Row="1">
+       <UniformGrid Rows="1">
+        <Button Name="Direct" Content="Direct Wi-Fi" Foreground="#123F3C" Background="#F2FCF8" Padding="5,10"/>
+        <Button Name="Lan" Content="Same network" Foreground="#C2E2DC" Padding="5,10"/>
+       </UniformGrid>
+      </Border>
+      <Grid Grid.Row="2">
+       <StackPanel Name="DirectInfo" VerticalAlignment="Center">
+        <Canvas Width="255" Height="103" HorizontalAlignment="Center" Margin="0,0,0,12">
+         <Ellipse Canvas.Top="5" Canvas.Left="80" Width="95" Height="95" Stroke="#205354" StrokeThickness="1.5"/>
+         <Ellipse Canvas.Top="17" Canvas.Left="92" Width="71" Height="71" Stroke="#2A6864" StrokeThickness="1.5"/>
+         <Ellipse Canvas.Top="28" Canvas.Left="103" Width="49" Height="49" Fill="#1C5B56"/>
+         <Path Data="M113 46 Q127 34 142 46 M118 52 Q127 44 137 52 M123 58 Q127 54 132 58" Stroke="#A0F1CE" StrokeThickness="2.6"/>
+         <Ellipse Canvas.Left="125.5" Canvas.Top="61" Width="4" Height="4" Fill="#A0F1CE"/>
+         <Path Data="M64 52 H99 M157 52 H207" Stroke="#80D4B4" StrokeDashArray="1 3" StrokeThickness="2.3"/>
+         <Rectangle Canvas.Top="25" Canvas.Left="3" Width="69" Height="47" RadiusX="5" RadiusY="5" Fill="#174F4D" Stroke="#CEEFE4" StrokeThickness="2.3"/>
+         <Path Data="M4 62 H71 M38 72 V81 M24 81 H51" Stroke="#CEEFE4" StrokeThickness="2.3"/>
+         <Path Data="M36 33 L27 46 H36 Z M39 37 V46 H46 Z M24 49 H49 L44 55 H30 Z" Fill="#A0F1CE"/>
+         <Rectangle Canvas.Top="17" Canvas.Left="203" Width="38" Height="71" RadiusX="7" RadiusY="7" Fill="#174F4D" Stroke="#CEEFE4" StrokeThickness="2.3"/>
+         <Path Data="M217 23 H226 M216 82 H228" Stroke="#CEEFE4" StrokeThickness="2.3"/>
+         <Path Data="M222 43 V60 M215 53 L222 60 L229 53" Stroke="#A0F1CE" StrokeThickness="2.5"/>
+        </Canvas>
+        <TextBlock Text="No router needed" FontWeight="SemiBold" FontSize="20" HorizontalAlignment="Center"/>
+        <TextBlock Style="{StaticResource light}" Margin="3,9,3,0" Text="Ferry creates a temporary Wi-Fi network. Scan two codes to join and get your files."/>
+        <Button Name="WifiSettings" Content="Open Wi-Fi settings" Foreground="#A0F1CE" Margin="0,9,0,0" Padding="12,7" HorizontalAlignment="Center"/>
+       </StackPanel>
+       <StackPanel Name="LanInfo" VerticalAlignment="Center" Visibility="Collapsed">
+        <TextBlock Text="Use your local network" FontWeight="SemiBold" FontSize="20" HorizontalAlignment="Center"/>
+        <TextBlock Style="{StaticResource light}" Margin="0,8,0,14" Text="Connect both devices to the same trusted router. Internet access is optional."/>
+        <TextBlock Text="PC network" FontWeight="SemiBold" FontSize="14" Margin="1,0,0,8"/>
+        <ComboBox Name="Networks" Padding="10,9" FontSize="14" Foreground="#103E40" ToolTip="Choose the PC adapter connected to your router"/>
+        <Button Name="Refresh" Content="Refresh networks" Foreground="#A0F1CE" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+        <TextBlock Style="{StaticResource light}" FontSize="13" LineHeight="18" Text="Anyone on this network with your link can download. The link uses local HTTP." Margin="3,6"/>
+       </StackPanel>
+      </Grid>
+      <StackPanel Grid.Row="3">
+       <Button Name="Start" Style="{StaticResource primary}" Content="Start sharing"/>
+       <TextBlock Name="StartHint" Style="{StaticResource light}" FontSize="13" LineHeight="18" Margin="0,11,0,0" Text="Choose files to get started."/>
+      </StackPanel>
+     </Grid>
+     <Grid Name="Live" Visibility="Collapsed">
+      <StackPanel HorizontalAlignment="Stretch">
+       <TextBlock Name="Step" Foreground="#A0F1CE" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+       <TextBlock Name="ScanTitle" FontWeight="SemiBold" FontSize="23" HorizontalAlignment="Center" Margin="0,3,0,10"/>
+       <Border Background="White" Width="211" Height="211" CornerRadius="10" Padding="3">
+        <Image Name="QR" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform"/>
+       </Border>
+       <TextBlock Name="ScanHint" Style="{StaticResource light}" FontSize="14" LineHeight="19" Margin="0,10,0,0"/>
+       <TextBlock Name="Password" HorizontalAlignment="Center" Foreground="#DBF5EA" FontSize="14" Margin="0,4,0,0"/>
+      </StackPanel>
+      <StackPanel VerticalAlignment="Bottom">
+       <DockPanel>
+        <Button Name="Back" Foreground="#C4F0E0" Background="#1B5554" Padding="15,8" Margin="0,0,9,0" Content="Wi-Fi code" Visibility="Collapsed"/>
+        <Button Name="Next" Style="{StaticResource primary}" Content="Show files code"/>
+       </DockPanel>
+       <Button Name="Stop" Foreground="#F0FFFB" Content="Stop sharing" Padding="8,6" Margin="0,7,0,0"/>
+      </StackPanel>
+     </Grid>
+    </Grid>
+   </Border>
+  </Grid>
+ </Grid>
+</Grid>
