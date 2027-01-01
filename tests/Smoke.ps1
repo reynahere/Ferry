@@ -71,6 +71,17 @@ try {
         } finally { $source.Dispose(); $buffer.Dispose() }
     } finally { $archive.Dispose(); $stream.Dispose() }
 
+    Assert-FerryCheck ($client.DownloadString($address + 'resume.js').Contains('X-Ferry-Resume')) 'Embedded resume controls'
+    $peers = $transferType.GetMethod('Devices',$flags).Invoke($server,$null)
+    Assert-FerryCheck ($peers.Length -eq 1) 'Local client recognized in Devices'
+    $revision = ($client.DownloadString($address + 'state/0') | ConvertFrom-Json).revision
+    $client.Headers['X-Ferry-Resume'] = '1'
+    $client.Headers['X-Ferry-Skip'] = '1024'
+    $client.Headers['X-Ferry-Version'] = [string]$revision
+    $tail = $client.DownloadData($address + 'bundle')
+    $client.Headers.Clear()
+    $originalTail = [Convert]::ToBase64String($zipData,1024,$zipData.Length-1024)
+    Assert-FerryCheck ($originalTail -ceq [Convert]::ToBase64String($tail)) 'ZIP recovery returns only missing bytes'
     $added = [Activator]::CreateInstance($listType)
     $added.Add((New-FerryPick 'CHANGELOG.md'))
     $transferType.GetMethod('AddFiles',$flags).Invoke($server,@(,$added))

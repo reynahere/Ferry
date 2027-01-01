@@ -40,10 +40,34 @@ Connect both devices to the same trusted router. Choose files, select **Same net
 
 > **Keep the QR codes private.** Anyone on the local subnet with the files link can download everything you add to that session. Ferry uses local HTTP without end-to-end encryption. Use a network you trust. [How access works](SECURITY.md)
 
+## Share with several phones
+
+Start sharing once. Each phone joins the same network and scans the same files code. Under **Devices**, click **Invite another device** to bring back the connection code. In Direct Wi-Fi mode, click **Show files code** again once the new phone has joined. No existing download needs to stop.
+
+The **Devices** tab shows local addresses, transfer rates and active download counts. Pause, resume or cancel all transfers for one phone without affecting the others. Devices share the same file list and network bandwidth. Ferry accepts up to 12 simultaneous downloads. Your Wi-Fi adapter or router may allow fewer connections.
+
+## Recover an interrupted download
+
+**Resumable** is the default on supported browsers. It keeps received data on the phone and requests the remaining bytes from the PC.
+
+1. Keep Ferry running on the PC. Reconnect the phone to the same network and return to the original browser tab.
+2. Tap **Resume** on the interrupted transfer. You can also request a resume from **Transfers** on Windows if the original tab is reachable.
+3. If your browser does not save the completed file automatically, tap **Save file**. Tap **Done** once the file is saved.
+
+A same-tab reload can recover saved blocks when the browser allows local storage. Leave the tab open for best results. Recovery requires the original session and file. If you change the file list, start a new ZIP. Canceling or discarding a download clears its recovery data.
+
+**Direct** uses the browser’s normal download manager. It is useful for very large files or when phone storage is limited. In this mode, resume support depends on the browser. Both download modes work with either network option.
+
+<details>
+<summary>See the recovery screen</summary>
+<p><img src="docs/resume.png" width="320" alt="Resume and Discard buttons after a connection failure"></p>
+</details>
+
 ## While you share
 
 | Task | How to do it |
 | --- | --- |
+| Resize the app | Drag a window edge or use the Windows maximize button. Click **Full screen** or press **F11**. Press **Esc** to leave full screen. |
 | Add files | Click **Add files**, press **Ctrl+O** or drop more files onto Ferry. The phone list updates without another scan. |
 | Remove a file | Click **×** in **Shared files**. Ferry asks before canceling downloads that include it. Your original stays on the PC. |
 | Track progress | Open **Transfers** on Windows or keep the phone page open for speed, percentage and estimated time left. |
@@ -52,6 +76,10 @@ Connect both devices to the same trusted router. Choose files, select **Same net
 | Find a file | The phone shows a search box when you share six or more files. **Recent transfers** lists finished and canceled downloads. |
 
 Ferry ends an idle session after 20 minutes. Automatic browser updates do not extend the timer. A new session has a new link.
+
+## Transfer speed
+
+For large transfers, try **Same network** with the PC connected to the router by Ethernet, a strong phone Wi-Fi signal, and **Direct** download mode. Direct Wi-Fi is useful away from a router. Actual speed depends on the network, storage and number of active devices.
 
 ## Troubleshooting
 
@@ -72,7 +100,7 @@ Check the network name on the phone. In Direct Wi-Fi mode, the first code joins 
 
 Check the browser’s Downloads list. On iPhone, you can choose **Settings → Apps → Safari → Downloads → On My iPhone** before downloading to store files locally. Look in **Files → Browse → On My iPhone → Downloads**. On Android, check the Downloads folder or Chrome’s Downloads list.
 
-**Sent** means the PC finished sending data. The browser confirms whether the file was saved. For ZIPs, progress counts the original file bytes before compression.
+**Sent** means the PC finished sending data. The browser confirms whether the file was saved. In Resumable mode, the phone may need additional temporary storage to assemble a large file. For ZIPs, progress counts the original file bytes before compression.
 </details>
 
 <details>
@@ -94,4 +122,4 @@ The build embeds the desktop interface, phone page and QR encoder in one executa
 
 ## License and credits
 
-Ferry has no project license specified. The included [QRCoder 1.6.0](https://www.nuget.org/packages/QRCoder/1.6.0) library has its own [MIT license](vendor/QRCoder-LICENSE.txt).
+Ferry is licensed under the [MIT License](LICENSE). The included [QRCoder 1.6.0](https://www.nuget.org/packages/QRCoder/1.6.0) library has its own [MIT license](vendor/QRCoder-LICENSE.txt).

@@ -17,7 +17,7 @@ using QRCoder;
 [assembly:AssemblyTitle("Ferry")]
 [assembly:AssemblyProduct("Ferry")]
 [assembly:AssemblyDescription("Local file sharing from Windows to phones")]
-[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyVersion("2.1.0.0")]
 
 namespace Ferry
 {
@@ -55,7 +55,10 @@ namespace Ferry
         internal bool isDirect=true, busy, first;
         bool closing, radioOff;
         int ticks;
-        bool viewingTransfers;
+        bool viewingTransfers, viewingDevices, fullScreen;
+        WindowState beforeFull;
+        string deviceKey;
+        readonly Dictionary<string,TextBlock> deviceStats=new Dictionary<string,TextBlock>();
         string lastStarted, renderedIds;
         readonly Dictionary<string,TransferCard> cards=new Dictionary<string,TransferCard>();
         DateTime copiedUntil;
@@ -71,15 +74,25 @@ namespace Ferry
             Title="Ferry";
             Background=ColorOf("#F3F6F5");
             WindowStartupLocation=WindowStartupLocation.CenterScreen;
-            ResizeMode=ResizeMode.CanMinimize;
+            ResizeMode=ResizeMode.CanResize;
             var desktop=SystemParameters.WorkArea;
-            double scale=Math.Min(1,Math.Min((desktop.Width-25)/900,(desktop.Height-58)/616));
-            SizeToContent=SizeToContent.WidthAndHeight;
+            Width=Math.Min(desktop.Width,972); Height=Math.Min(desktop.Height,704);
+            MinHeight=Math.Min(480,desktop.Height); MinWidth=Math.Min(700,desktop.Width);
             using(var stream=Assets.Stream("main.xaml")) root=(Grid)XamlReader.Load(stream);
-            root.LayoutTransform=new ScaleTransform(scale,scale);
-            Content=root;
+            var host=new Grid();
+            host.Children.Add(root);
+            Content=host;
+            host.SizeChanged+=(s,e)=>Fit(e.NewSize.Width,e.NewSize.Height);
+            B("Full").Click+=(s,e)=>ToggleFullScreen();
+            B("DevicesTab").Click+=(s,e)=>{Tab(false,true); RefreshDevices();};
+            B("Invite").Click+=(s,e)=>{if(server!=null) Stage(isDirect);};
             AllowDrop=true;
-            KeyDown+=(s,e)=> {
+            PreviewKeyDown+=(s,e)=> {
+                if(e.Key==System.Windows.Input.Key.F11 || (e.Key==System.Windows.Input.Key.Escape && fullScreen)) {
+                    if(!e.IsRepeat) ToggleFullScreen();
+                    e.Handled=true;
+                    return;
+                }
                 if(e.Key==System.Windows.Input.Key.O && System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.Control) {
                     e.Handled=true;
                     Choose();
@@ -138,6 +151,32 @@ namespace Ferry
                 Release();
             };
         }
+        internal void Fit(double width,double height)
+        {
+            if(width<1 || height<1)return;
+            double scale=Math.Min(width/900.0,height/616.0);
+            if(scale>1)scale=Math.Min(1.35,1+(scale-1)*.4);
+            root.LayoutTransform=new ScaleTransform(scale,scale);
+            double edge=Math.Min(345,205+Math.Max(0,(height/scale-616)*.67));
+            var frame=Part<Border>("QrFrame");
+            frame.Width=frame.Height=Math.Round(edge)+6;
+            var image=Part<Image>("QR");
+            image.Width=image.Height=Math.Round(edge);
+        }
+        void ToggleFullScreen() {
+            if(!fullScreen) {
+                beforeFull=WindowState;
+                if(WindowState!=WindowState.Normal) WindowState=WindowState.Normal;
+                WindowStyle=WindowStyle.None; ResizeMode=ResizeMode.NoResize;
+                WindowState=WindowState.Maximized;
+            } else {
+                WindowState=WindowState.Normal;
+                WindowStyle=WindowStyle.SingleBorderWindow; ResizeMode=ResizeMode.CanResize;
+                WindowState=beforeFull;
+            }
+            fullScreen=!fullScreen;
+            B("Full").Content=fullScreen?"Exit full screen":"Full screen";
+        }
         bool Editable => server==null && !busy;
         void Highlight(bool hover) {
             Part<System.Windows.Shapes.Rectangle>("DropLine").Fill=ColorOf(hover?"#DDF8EC":"#F6FBF9");
@@ -150,7 +189,7 @@ namespace Ferry
             "3. Click Show files code. Scan the second code and open the link in Safari or Chrome. Tap a file or download the ZIP. Look in Downloads.\n\n"+
             "Same network  ·  One code\n\n"+
             "Connect both devices to the same trusted router. Select the PC connection, start sharing and scan the files code.\n\n"+
-            "During sharing, add or remove files without rescanning. Use Transfers to pause, resume or cancel. Each phone controls its own downloads unless you enable control from any phone.\n\n"+
+            "During sharing, add or remove files without rescanning. Use Transfers to pause, resume or cancel. Use Devices to invite another phone. Press F11 for full screen. Keep the browser tab open to resume a failed transfer.\n\n"+
             "If the page won't load, check that Windows Firewall allows Ferry on the network in use. Avoid guest Wi-Fi that blocks device connections.\n\n"+
             "Only share with people you trust. The link uses local HTTP. Anyone on this network with the link can download. Stop sharing when done. Ferry also stops after 20 idle minutes.");
         }
@@ -329,7 +368,7 @@ namespace Ferry
             T("ScanTitle").Text=join?"Join the Wi-Fi":"Get your files";
             var code=Code(join?wifi.JoinCode:server.Url);
             var image=Part<Image>("QR");
-            image.Width=image.Height=Math.Min(205,code.PixelWidth);
+            image.Width=image.Height=Part<Border>("QrFrame").Width-6;
             image.Source=code;
             T("ScanHint").Text=join?"Scan with your phone and join\n"+wifi.Name+". Stay connected without internet.":
                 "Scan with your phone, open the link in\nSafari or Chrome and tap a file.";
@@ -365,21 +404,66 @@ namespace Ferry
             }
             RefreshJobs();
         }
-        void Tab(bool transfers)
+        void Tab(bool transfers, bool devices=false)
         {
             viewingTransfers=transfers && server!=null;
-            Show("FilePane",!viewingTransfers);
+            viewingDevices=devices && server!=null;
+            Show("DevicePane",viewingDevices);
+            Show("FilePane",!viewingTransfers && !viewingDevices);
             Show("TransferPane",viewingTransfers);
-            foreach(var name in new[]{"FilesTab","TransfersTab"}) {
-                bool on=(name=="TransfersTab")==viewingTransfers;
+            foreach(var name in new[]{"FilesTab","TransfersTab","DevicesTab"}) {
+                bool on=name==(viewingDevices?"DevicesTab":viewingTransfers?"TransfersTab":"FilesTab");
                 B(name).Background=on?Brushes.White:Brushes.Transparent;
                 B(name).Foreground=ColorOf(on?"#0E604F":"#55736D");
             }
         }
 
+        void RefreshDevices()
+        {
+            if(server==null)return;
+            var peers=server.Devices();
+            int count=peers.Count(p=>p.Online);
+            B("DevicesTab").Content=count==0?"Devices":"Devices ("+count+")";
+            if(!viewingDevices)return;
+            var panel=Part<StackPanel>("Peers");
+            string signature="peers:"+String.Join(",",peers.Select(p=>p.Address+p.Device+p.Online+p.Active+p.Paused));
+            if(signature!=deviceKey) {
+                deviceKey=signature;panel.Children.Clear();deviceStats.Clear();
+                if(peers.Length==0)panel.Children.Add(new TextBlock{
+                    Text="No devices yet. Open the files link on a phone to see it here.", TextWrapping=TextWrapping.Wrap,
+                    Foreground=ColorOf("#55736D"),Margin=new Thickness(0,26,8,6)});
+                foreach(var p in peers) {
+                    var group=new StackPanel();
+                    var line=new DockPanel();
+                    var tag=new TextBlock{Text=p.Online?"Connected":"Inactive",FontSize=13,Foreground=ColorOf(p.Online?"#116D55":"#647672")};
+                    DockPanel.SetDock(tag,Dock.Right); line.Children.Add(tag);
+                    line.Children.Add(new TextBlock {Text=p.Device+"   ·   "+p.Address,FontWeight=FontWeights.SemiBold});
+                    group.Children.Add(line);
+                    var stat=new TextBlock{FontSize=13, Margin=new Thickness(0,6,0,1), Foreground=ColorOf("#486760")};
+                    deviceStats[p.Address]=stat;group.Children.Add(stat);
+                    if(p.Active>0) {
+                        var buttons=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,9,0,0)};
+                        bool resume=p.Paused==p.Active;
+                        var toggle=new Button{Content=resume?"Resume all":"Pause all",Background=ColorOf("#E0F6ED")};
+                        var cancel=new Button{Content="Cancel all",Background=ColorOf("#FCEDEB"),Foreground=ColorOf("#9E3633"),Margin=new Thickness(8,0,0,0)};
+                        toggle.Click+=(s,e)=>{server?.ManageDevice(p.Address,resume?"resume":"pause");RefreshJobs();};
+                        cancel.Click+=(s,e)=>{
+                            if(MessageBox.Show(this,"Cancel all downloads to "+p.Address+"?","Ferry",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+                                server?.ManageDevice(p.Address,"cancel");
+                            RefreshJobs();
+                        };
+                        buttons.Children.Add(toggle);buttons.Children.Add(cancel);group.Children.Add(buttons);
+                    }
+                    panel.Children.Add(new Border{Child=group,Padding=new Thickness(0,10,8,12),BorderThickness=new Thickness(0,0,0,1),BorderBrush=ColorOf("#DDEAE6")});
+                }
+            }
+            foreach(var p in peers) deviceStats[p.Address].Text=p.Active==0?(p.Online?"Ready to download":"Last seen "+p.Last.ToLocalTime().ToShortTimeString()):
+                p.Active+" active   ·   "+(p.Paused==p.Active?"Paused":Assets.Size(p.Rate)+"/s");
+        }
         internal void RefreshJobs()
         {
             if(server==null) return;
+            RefreshDevices();
             var jobs=server.Progress();
             int active=jobs.Count(j=>j.live);
             B("TransfersTab").Content=active>0?"Transfers  ("+active+")":"Transfers";
@@ -388,7 +472,7 @@ namespace Ferry
             bool newJob=newest!=null && !cards.ContainsKey(newest) && newest!=lastStarted;
             if(newJob) {
                 lastStarted=newest;
-                Tab(true);
+                if(!viewingDevices)Tab(true);
                 Part<ScrollViewer>("JobScroll").ScrollToTop();
             }
             string ids=String.Join(".",jobs.Select(j=>j.id));
@@ -428,7 +512,7 @@ namespace Ferry
             readonly Border track=new Border{CornerRadius=new CornerRadius(4),Background=ColorOf("#E2EDE9"),Height=7,Margin=new Thickness(0,9,0,9)};
             readonly Button hold=new Button{FontSize=13,Padding=new Thickness(11,8,11,8),Background=ColorOf("#E0F6ED"),VerticalAlignment=VerticalAlignment.Center};
             readonly Button cancel=new Button{Content="Cancel",FontSize=13,Padding=new Thickness(11,8,11,8),Margin=new Thickness(6,0,0,0),Foreground=ColorOf("#9E3633"),Background=ColorOf("#FCEDEB"),VerticalAlignment=VerticalAlignment.Center};
-            bool paused;
+            bool paused, retry;
             int percent;
             public TransferCard(Action<string> change)
             {
@@ -447,20 +531,22 @@ namespace Ferry
                 var left=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
                 left.Children.Add(amount); left.Children.Add(timing);
                 bottom.Children.Add(left); panel.Children.Add(bottom);
-                hold.Click+=(s,e)=>change(paused?"resume":"pause");
+                hold.Click+=(s,e)=>change(retry?"retry":paused?"resume":"pause");
                 cancel.Click+=(s,e)=>change("cancel");
                 Child=panel;
             }
             internal void Update(ProgressInfo j)
             {
-                paused=j.state=="Paused"; percent=j.percent;
+                paused=j.state=="Paused"; retry=j.canRetry; percent=j.percent;
                 title.Text=j.name; title.ToolTip=j.name;
                 peer.Text=j.peer;
                 status.Text=j.live?(paused?"Paused · ":"")+j.percent+"%":j.state;
                 status.Foreground=j.state=="Sending" || j.state=="Sent"?ColorOf("#126D59"):ColorOf("#965027");
                 track.Visibility=hold.Visibility=cancel.Visibility=timing.Visibility=j.live?Visibility.Visible:Visibility.Collapsed;
                 fill.Width=Math.Round(track.ActualWidth*percent/100);
-                hold.Content=paused?"Resume":"Pause";
+                hold.Visibility=j.live || retry ? Visibility.Visible:Visibility.Collapsed;
+                hold.Content=retry?(j.retry==null?"Resume":"Retry sent"):paused?"Resume":"Pause";
+                hold.ToolTip=retry?"Ask the original phone tab to continue when it reconnects.":null;
                 amount.Text=j.amount;
                 if(!j.live) {peer.Text=j.peer+"   ·   "+j.amount; amount.Visibility=Visibility.Collapsed;}
                 timing.Text=paused?"Resume within 5 minutes":j.speed==""?"Sending…":j.speed+(j.remaining==""?"":"  ·  "+j.remaining);
@@ -471,7 +557,8 @@ namespace Ferry
             MessageBox.Show(this,"A download is in progress. Stop it and end sharing?","Ferry",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
         void Release() {
             try { server?.Dispose(); } finally { server=null; wifi?.Dispose(); wifi=null; }
-            lastStarted=renderedIds=null;
+            lastStarted=renderedIds=deviceKey=null;
+            deviceStats.Clear(); Part<StackPanel>("Peers").Children.Clear();
             cards.Clear();
             Part<StackPanel>("Jobs").Children.Clear();
             Part<CheckBox>("SharedControls").IsChecked=false;

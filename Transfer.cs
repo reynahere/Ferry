@@ -83,7 +83,8 @@ namespace Ferry
         long offset;
         readonly bool chunked;
         static readonly byte[] CRLF={13,10};
-        public ArchiveStream(Stream output, bool chunks=false) { socket=output; chunked=chunks; }
+        internal long Skip;
+        public ArchiveStream(Stream output, bool chunks=false, long skip=0) { socket=output; chunked=chunks; Skip=skip; }
         void WriteLine(string text) {
             var bytes=Encoding.ASCII.GetBytes(text);
             socket.Write(bytes,0,bytes.Length);
@@ -99,6 +100,10 @@ namespace Ferry
         public override long Position { get=>offset; set=>throw new NotSupportedException(); }
         public override void Flush() => socket.Flush();
         public override void Write(byte[] buffer,int start,int count) {
+            if(Skip>0) {
+                int n=(int)Math.Min(Skip,count);
+                Skip-=n; start+=n; count-=n;
+            }
             if(count==0) return;
             if(chunked) WriteLine(count.ToString("X",CultureInfo.InvariantCulture));
             socket.Write(buffer,start,count);
@@ -110,6 +115,13 @@ namespace Ferry
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
+    internal sealed class PeerInfo {
+        internal string Address, Device;
+        internal DateTime Last;
+        internal int Active, Paused;
+        internal long Rate;
+        internal bool Online => Active>0 || (DateTime.UtcNow-Last).TotalSeconds<12;
+    }
     internal sealed class Transfer : IDisposable
     {
         readonly List<SharedFile> files = new List<SharedFile>();
@@ -119,6 +131,31 @@ namespace Ferry
         readonly List<Download> jobs=new List<Download>();
         readonly HashSet<string> revoked=new HashSet<string>(StringComparer.Ordinal);
         readonly HashSet<string> seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string,PeerInfo> peers=new Dictionary<string,PeerInfo>();
+        readonly DateTimeOffset archiveStamp=DateTimeOffset.Now;
+        readonly byte[] recovery=Encoding.UTF8.GetBytes(Assets.Read("resume.js"));
+        void Seen(string ip,string agent) {
+            lock(gate) {
+                if(!peers.TryGetValue(ip,out var p)) {
+                    if(peers.Count>=128) peers.Remove(peers.Values.OrderBy(x=>x.Last).First().Address);
+                    peers[ip]=p=new PeerInfo {Address=ip};
+                }
+                p.Device=agent.Contains("Android")?"Android":agent.Contains("iPhone")?"iPhone":agent.Contains("iPad")?"iPad":agent.Contains("Windows")?"Windows":agent.Contains("Macintosh")?"Apple device":"Browser";
+                p.Last=DateTime.UtcNow;
+            }
+        }
+        internal PeerInfo[] Devices() {
+            lock(gate) {
+                return peers.Values.Select(p=>{
+                    var active=jobs.Where(j=>j.Live && j.Address==p.Address).Select(j=>j.Read(false)).ToList();
+                    return new PeerInfo{Address=p.Address,Device=p.Device,Last=p.Last,Active=active.Count,
+                        Paused=active.Count(j=>j.state=="Paused"),Rate=active.Sum(j=>j.rate)};
+                }).OrderByDescending(x=>x.Online).ThenBy(x=>x.Address).ToArray();
+            }
+        }
+        internal void ManageDevice(string ip,string op) {
+            lock(gate) foreach(var j in jobs.Where(j=>j.Address==ip && j.Live).ToArray()) Change(j.Id,op);
+        }
         readonly byte[] js=Encoding.UTF8.GetBytes(Assets.Read("phone.js"));
         readonly string template=Assets.Read("phone.html");
         byte[] index;
@@ -132,6 +169,7 @@ namespace Ferry
             lock(gate) {
                 var job=jobs.FirstOrDefault(j=>j.Id==id);
                 if(job==null || (remote!=null && !SharedControls && remote!=job.Address)) return false;
+                if(op=="retry")return job.RequestRetry();
                 bool result=job.Change(op);
                 if(result && op=="cancel" && job.Ticket!=null) revoked.Add(job.Ticket);
                 if(result) Touch();
@@ -257,6 +295,7 @@ namespace Ferry
                 client.ReceiveTimeout=5000;
                 client.SendTimeout=30000;
                 client.NoDelay=true;
+                client.SendBufferSize=524288;
                 using (NetworkStream s=client.GetStream()) {
                     byte[] header = new byte[16384];
                     int n=0;
@@ -315,11 +354,18 @@ namespace Ferry
             bool head=parts[0]=="HEAD", post=parts[0]=="POST";
             string path=parts[1], range=null, agent="";
             if(!path.StartsWith(prefix,StringComparison.Ordinal)) { Reply(s,"404 Not Found",0);return; }
-            bool control=false;
+            bool control=false,recover=false;
+            int zipVersion=0;
+            long skip=0;
             for(int j=1;j<lines.Length;j++) {
                 if(lines[j].StartsWith("Range:",StringComparison.OrdinalIgnoreCase)) range=lines[j].Substring(6).Trim();
                 if(lines[j].StartsWith("User-Agent:",StringComparison.OrdinalIgnoreCase)) agent=lines[j];
                 if(lines[j].Equals("X-Ferry: 1",StringComparison.OrdinalIgnoreCase)) control=true;
+                if(lines[j].Equals("X-Ferry-Resume: 1",StringComparison.OrdinalIgnoreCase)) recover=true;
+                if(lines[j].StartsWith("X-Ferry-Skip:",StringComparison.OrdinalIgnoreCase))
+                    long.TryParse(lines[j].Split(':')[1].Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out skip);
+                if(lines[j].StartsWith("X-Ferry-Version:",StringComparison.OrdinalIgnoreCase))
+                    int.TryParse(lines[j].Split(':')[1].Trim(),out zipVersion);
             }
             path=path.Substring(prefix.Length);
             string remote=((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
@@ -331,13 +377,16 @@ namespace Ferry
                 return;
             }
             if(!head && parts[0]!="GET") { Reply(s,"405 Method Not Allowed",0,"Allow: GET, HEAD\r\n");return; }
-            if(path=="" || path=="phone.js" || path.StartsWith("state/",StringComparison.Ordinal)) {
+            if(path=="" || path=="resume.js" || path=="phone.js" || path.StartsWith("state/",StringComparison.Ordinal)) {
+                if(!head)Seen(remote,agent);
                 byte[] data;
                 string type;
                 if (path=="") {
                     lock(gate) data=index;
                     if(!head) { Touch(); Interlocked.Increment(ref opened); }
                     type="text/html";
+                } else if (path=="resume.js") {
+                    data=recovery; type="application/javascript";
                 } else if (path=="phone.js") {
                     data=js; type="application/javascript";
                 } else {
@@ -364,8 +413,10 @@ namespace Ferry
             lock(gate) {
                 if(closed || (ticket!=null && revoked.Contains(ticket))) { Reply(s,"410 Gone",0);return; }
                 if (zip) {
+                    if(skip>0 && (!recover || zipVersion!=revision)) {Reply(s,"409 Conflict",0);return;}
                     if(!AllowZip) {Reply(s,"404 Not Found",0);return;}
                     batch=files.ToArray(); count=batch.Sum(f=>f.Info.Length);
+                    if(skip>count+count/16+65536L+batch.Length*4096L) {Reply(s,"416 Range Not Satisfiable",0);return;}
                     extra=(useChunks?"Transfer-Encoding: chunked\r\n":"")+"Content-Type: application/zip\r\nAccept-Ranges: none\r\n"+Attachment("Ferry.zip");
                 } else {
                     if(!path.StartsWith("f/",StringComparison.Ordinal) ||
@@ -383,9 +434,19 @@ namespace Ferry
                     if(range!=null)status="206 Partial Content";
                     extra="Content-Type: application/octet-stream\r\nAccept-Ranges: bytes\r\n"+partial+Attachment(target.Info.Name);
                 }
+                if(zip && recover) extra+="X-Ferry-Version: "+revision+"\r\nX-Ferry-Skip: "+skip+"\r\n";
                 if(!head) {
+                    Seen(remote,agent);
                     if(Active>=12) { Reply(s,"503 Service Unavailable",0,"Retry-After: 3\r\n");return; }
-                    job=new Download(client,agent,batch,count,zip?"Ferry.zip":batch[0].Info.Name,ticket);
+                    if(recover && ticket!=null) {
+                        foreach(var old in jobs.Where(j=>j.Ticket==ticket && j.Address==remote).ToArray()){
+                            if(old.Live)old.Change("cancel");
+                            jobs.Remove(old);
+                        }
+                    }
+                    job=new Download(client,agent,batch,count,zip?"Ferry.zip":batch[0].Info.Name,ticket,recover&&!zip?first:0);
+                    job.Recoverable=recover && ticket!=null;
+                    extra+="X-Ferry-Job: "+job.Id+"\r\n";
                     jobs.Insert(0,job);
                     while(jobs.Count>36) {
                         int old=jobs.FindLastIndex(j=>!j.Live);
@@ -400,17 +461,19 @@ namespace Ferry
             try {
                 Reply(s,status,zip?(long?)null:count,extra);
                 if(head) return;
-                var buffer=new byte[65536];
+                var buffer=new byte[262144];
                 if(zip) {
-                    var wire=new ArchiveStream(s,useChunks);
-                    using(var buffered=new BufferedStream(wire,65536))
+                    var wire=new ArchiveStream(s,useChunks,skip);
+                    using(var buffered=new BufferedStream(wire,262144))
                     using(var archive=new ZipArchive(new ArchiveStream(buffered),ZipArchiveMode.Create,true,Encoding.UTF8)) {
                         foreach (var f in batch) {
                             job.Check();
-                            var entry=archive.CreateEntry(f.ZipName,CompressionLevel.Fastest);
+                            var entry=archive.CreateEntry(f.ZipName,AlreadyCompressed(f.Info.Extension)?CompressionLevel.NoCompression:CompressionLevel.Fastest);
+                            entry.LastWriteTime=archiveStamp;
                             using (var output=entry.Open()) Copy(job,f,output,0,f.Info.Length,buffer);
                         }
                     }
+                    if(wire.Skip>0)throw new IOException("Invalid ZIP offset");
                     wire.Complete();
                 } else Copy(job,batch[0],s,first,count,buffer);
                 s.Flush();
@@ -424,6 +487,14 @@ namespace Ferry
             }
         }
 
+        static bool AlreadyCompressed(string extension) {
+            switch(extension) {
+                case "JPG": case "JPEG": case "PNG": case "HEIC": case "WEBP": case "MP4": case "MOV":
+                case "MKV": case "M4V": case "MP3": case "AAC": case "M4A": case "ZIP": case "7Z":
+                case "RAR": case "GZ": case "APK": case "WEBM": case "AVIF": return true;
+                default: return false;
+            }
+        }
         void Copy(Download job, SharedFile file, Stream dest, long pos, long count, byte[] buffer)
         {
             while (count>0) {

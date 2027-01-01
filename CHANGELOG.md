@@ -1,5 +1,14 @@
 # Changes
 
+## 2.1.0
+
+- Resume failed files and ZIPs in the original browser session. Restore incomplete downloads after a same-tab refresh when browser storage permits.
+- Switch to Direct download mode for native browser downloads.
+- Resize, maximize or enter full screen with F11. Press Esc to exit.
+- Invite more phones from Devices and control transfers per device.
+- Increase send buffers and avoid recompressing common media formats inside ZIPs.
+- Add the MIT license for Ferry. QRCoder retains its own notice.
+
 ## 2.0.0
 
 - Add and remove files while a session is running. The phone list refreshes automatically and the link stays the same.

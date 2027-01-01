@@ -12,6 +12,8 @@ namespace Ferry
     {
         public string id, name, peer, state, speed, remaining, amount;
         public int percent;
+        public bool canRetry;
+        public string retry, ticket;
         public long rate, sent, size;
         public bool live => state=="Sending" || state=="Paused";
     }
@@ -23,18 +25,29 @@ namespace Ferry
         internal readonly SharedFile[] Parts;
         internal readonly long Size;
         readonly TcpClient client;
+        string retry;
+        internal bool Recoverable;
+        internal bool Interrupted {get {lock(gate) return state=="Interrupted";}}
+        internal bool RequestRetry() {
+            lock(gate) {
+                if(!Recoverable || !Interrupted) return false;
+                retry=RandomText.Token();
+                return true;
+            }
+        }
         readonly Stopwatch watch=Stopwatch.StartNew();
         readonly object gate=new object();
         long done, sampled, sampledAt, pausedAt;
         double speed;
         string state="Sending";
-        internal Download(TcpClient socket, string agent, SharedFile[] parts, long length, string name, string ticket)
+        internal Download(TcpClient socket, string agent, SharedFile[] parts, long length, string name, string ticket, long offset=0)
         {
             client=socket;
             Parts=parts;
             Name=name;
             Ticket=ticket;
-            Size=length;
+            Size=length+offset;
+            sampled=done=offset;
             Address=((System.Net.IPEndPoint)socket.Client.RemoteEndPoint).Address.ToString();
             string kind=agent.Contains("Android")?"Android":agent.Contains("iPhone")?"iPhone":agent.Contains("iPad")?"iPad":
                 agent.Contains("Windows")?"Windows":agent.Contains("Macintosh")?"Apple device":"Browser";
@@ -102,6 +115,7 @@ namespace Ferry
                     Math.Floor(seconds/60)+"m "+(seconds%60)+"s left":Math.Floor(seconds/3600)+"h "+Math.Floor(seconds%3600/60)+"m left";
                 return new ProgressInfo {
                     id=Id, name=Name, state=state, peer=includePeer?Peer:null, sent=n, size=Size,
+                    canRetry=Recoverable && state=="Interrupted", retry=retry, ticket=Recoverable?Ticket:null,
                     rate=rate, speed=rate>0?Assets.Size(rate)+"/s":"", remaining=eta,
                     percent=state=="Sent"?100:Size==0?0:(int)Math.Min(99,100.0*n/Size),
                     amount=Assets.Size(n)+" of "+Assets.Size(Size)

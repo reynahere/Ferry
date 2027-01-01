@@ -13,7 +13,7 @@ $params = @("/nologo","/noconfig","/langversion:latest","/codepage:65001","/plat
 $params += "System","System.Core","System.Web.Extensions","System.Runtime","System.Runtime.WindowsRuntime","System.Xaml","System.Xml","System.IO.Compression","System.Drawing","WPF\PresentationCore","WPF\PresentationFramework","WPF\WindowsBase" | ForEach-Object { "/r:$net\$_.dll" }
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & $compiler @params /win32icon:Ferry.ico /win32manifest:Ferry.manifest /r:vendor\QRCoder.dll /resource:vendor\QRCoder.dll,QRCoder.dll /resource:vendor\QRCoder-LICENSE.txt,QRCoder-LICENSE.txt /resource:main.xaml,main.xaml /resource:phone.html,phone.html /resource:phone.js,phone.js Download.cs Radio.cs Network.cs Transfer.cs Main.cs
+    & $compiler @params /win32icon:Ferry.ico /win32manifest:Ferry.manifest /r:vendor\QRCoder.dll /resource:vendor\QRCoder.dll,QRCoder.dll /resource:vendor\QRCoder-LICENSE.txt,QRCoder-LICENSE.txt /resource:main.xaml,main.xaml /resource:phone.html,phone.html /resource:phone.js,phone.js /resource:resume.js,resume.js /resource:LICENSE,LICENSE Download.cs Radio.cs Network.cs Transfer.cs Main.cs
     if ($LASTEXITCODE -ne 0) { throw "C# compiler failed." }
     Get-Item -LiteralPath $Output | Select-Object FullName,Length
 } finally {

@@ -85,6 +85,7 @@
         el('zip').hidden=!d.zip;
         filter();
       }
+      window.ferryResume?.update(d.jobs);
       renderJobs(d);
       misses=0;
       el('offline').hidden=true;
@@ -103,14 +104,17 @@
       again=false;
     }
   }
-  // Keep the browser's native download manager. A fresh ticket distinguishes
-  // a deliberate retry from automatic retries of an explicitly canceled request.
+  // Assign each download a separate cancellation ticket.
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[download]');
-    if (!a)return;
+    if (!a || !a.matches('.row,.all'))return;
     const bytes=crypto.getRandomValues(new Uint8Array(16));
     a.search='?d='+Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
     el('notice').hidden=true;
+    if (window.ferryResume && el('mode').value==='save') {
+      e.preventDefault();
+      window.ferryResume.start(a);
+    }
     setTimeout(sync,200);
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else sync();});

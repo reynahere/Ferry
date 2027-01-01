@@ -60,7 +60,15 @@ summary{cursor:pointer;font-weight:560;padding:6px 0}
 #empty{color:#607774;margin:24px 4px}
 #notice,#offline{font-size:14px;line-height:1.45;background:#fff2da;color:#5b431c;padding:14px;border-radius:14px;margin-top:12px}
 #retry{margin-top:9px;display:block}
+#modes{display:flex;align-items:center;justify-content:space-between;margin:16px 3px 4px;gap:8px;font-size:14px;font-weight:600}
+#modes select{font:inherit;background:#fff;color:#116650;padding:9px 11px;border:1px solid #cbded8;border-radius:10px;max-width:62%}
+#modeinfo{font-size:13px;line-height:1.42;color:#536c6c;margin:7px 3px 14px}
+#recovery .box{border-color:#96cbba}
+#recovery strong{font-weight:620;overflow-wrap:anywhere}
+#recovery .actions a{justify-content:center;flex:1;background:#116750;color:white;min-height:43px;border-radius:11px;font-size:14px;font-weight:650}
+#recovery small{line-height:1.45;margin-top:7px}
 </style>
+<script src="./resume.js" defer></script>
 <script src="./phone.js" defer></script>
 </head>
 <body>
@@ -76,6 +84,9 @@ summary{cursor:pointer;font-weight:560;padding:6px 0}
 <div class="summary" id="summary">{{summary}}</div>
 <a class="all" id="zip" href="./bundle" download="Ferry.zip" {{hidden}}><svg aria-hidden="true"><use href="#save"/></svg>Download all as ZIP</a>
 </section>
+<div id="modes"><label for="mode">Download mode</label><select id="mode"><option value="save">Resumable</option><option value="native">Direct</option></select></div>
+<div id="modeinfo"></div>
+<section id="recovery" aria-live="polite"></section>
 <div id="offline" hidden role="status">Can’t reach the PC. Check your Wi-Fi or scan the new code if sharing restarted.<button id="retry">Reconnect</button></div>
 <div id="notice" role="alert" hidden></div>
 <section id="transfers" hidden>
@@ -99,4 +110,3 @@ summary{cursor:pointer;font-weight:560;padding:6px 0}
 </main>
 </body>
 </html>
-

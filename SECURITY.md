@@ -8,6 +8,12 @@ Ferry serves downloads over HTTP. The application does not encrypt the contents 
 
 The PC opens selected files for reading. The phone cannot browse other folders or upload files. Ferry keeps a short transfer history in memory. Downloads, browser history and links copied to the clipboard can remain on the devices after a session ends.
 
+## Data on the phone
+
+In Resumable mode, the browser holds incomplete data in memory and can save blocks to IndexedDB. The tab keeps recovery metadata in session storage. Ferry requests deletion of the temporary blocks on successful completion, cancellation or discard. Closing the tab, storage errors or an unexpected shutdown can leave blocks in browser storage. Clear site data to remove leftovers. Use Direct mode for sensitive downloads on devices where you prefer to avoid this additional cache.
+
+The Devices list uses local IP addresses and browser information. A device can appear inactive when the browser is in the background. The PC groups devices by IP, so an address change can make one phone appear twice.
+
 ## Who can control a transfer?
 
 The Windows app manages all downloads. By default, the browser page groups downloads by local IP address. An IP address is a weak identifier. Two clients that appear under the same address may share controls. Enabling **Allow control from any phone** lets anyone with the link view and control all active downloads.

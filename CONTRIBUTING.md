@@ -34,6 +34,8 @@ For interface or networking changes, also try these steps with harmless sample f
 2. Begin a large download. Pause and resume it from the phone and PC. Add a file and confirm that it appears without a new link.
 3. From another phone, check that controls for other devices appear only after the Windows user enables shared controls. Cancel one download and confirm the other keeps going.
 4. On compatible hardware, repeat in Direct Wi-Fi mode without a router. End sharing and confirm the temporary network stops and the old link no longer works.
+5. In Resumable mode, disconnect a phone partway through a large download. Rejoin the network and use Resume in the original tab. Compare the result with the original file. Repeat with a ZIP while keeping the shared list unchanged.
+6. Test window resizing, maximize, F11 and Esc. Check the QR codes at different display scales.
 
 ## Project layout
 
@@ -42,7 +44,7 @@ For interface or networking changes, also try these steps with harmless sample f
 | Main.cs and main.xaml | Windows application, QR codes and session controls |
 | Network.cs and Radio.cs | Adapter discovery, radio status and temporary Wi-Fi |
 | Transfer.cs and Download.cs | Local HTTP service, selected files, ZIP streaming and transfer state |
-| phone.html and phone.js | Phone browser interface and status updates |
+| phone.html, phone.js and resume.js | Phone browser interface and status updates |
 | Build.ps1 and tests/Smoke.ps1 | Offline build and loopback tests |
 | vendor/ | QRCoder binary and its original MIT notice |
 
